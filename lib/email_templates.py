@@ -68,7 +68,7 @@ def _base_layout(*, preheader: str, body_html: str) -> str:
               </p>
               <p style="margin:0;font-size:12px;color:{COLOR_MUTED};">
                 <a href="{SITE_URL}" style="color:{COLOR_RED};text-decoration:none;">devbrief-news.vercel.app</a>
-                · RM Sys
+                · MADR Tech
               </p>
             </td>
           </tr>

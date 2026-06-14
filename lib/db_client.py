@@ -83,6 +83,17 @@ def add_subscriber(email: str) -> bool:
         conn.close()
 
 
+def list_subscriber_emails() -> list[str]:
+    """Retorna e-mails de todos os assinantes."""
+    conn = connect_db()
+    try:
+        ensure_schema(conn)
+        rows = conn.run("SELECT email FROM subscribers ORDER BY created_at ASC")
+        return [str(row[0]).strip().lower() for row in rows if row and row[0]]
+    finally:
+        conn.close()
+
+
 def sync_articles(articles: list[dict]) -> int:
     """Upsert de artigos RSS no banco."""
     conn = connect_db()

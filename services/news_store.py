@@ -194,6 +194,15 @@ def add_subscriber(email: str) -> bool:
     return inserted
 
 
+def list_subscriber_emails() -> list[str]:
+    """Retorna e-mails de todos os assinantes ativos."""
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT email FROM subscribers ORDER BY created_at ASC")
+            rows = cur.fetchall()
+    return [str(row["email"]).strip().lower() for row in rows if row.get("email")]
+
+
 def count_subscribers() -> int:
     """Retorna total de assinantes."""
     with get_connection() as conn:

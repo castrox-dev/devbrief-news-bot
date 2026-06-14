@@ -76,7 +76,6 @@ def load_config() -> dict[str, str]:
         "telegram_chat_id": os.getenv("TELEGRAM_CHAT_ID", "").strip(),
         "resend_api_key": os.getenv("RESEND_API_KEY", "").strip(),
         "email_from": os.getenv("EMAIL_FROM", "").strip(),
-        "email_to": os.getenv("EMAIL_TO", "").strip(),
         "email_logo_url": os.getenv("EMAIL_LOGO_URL", "").strip(),
         "timezone": os.getenv("TIMEZONE", "America/Sao_Paulo").strip(),
         "schedule_time": os.getenv("SCHEDULE_TIME", "07:00").strip(),

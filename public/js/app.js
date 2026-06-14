@@ -301,6 +301,12 @@
       document.querySelector(".main-nav")?.classList.toggle("open");
     });
 
+    document.querySelectorAll(".main-nav a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        document.querySelector(".main-nav")?.classList.remove("open");
+      });
+    });
+
     document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         handleLangChange(btn.getAttribute("data-lang-btn"));

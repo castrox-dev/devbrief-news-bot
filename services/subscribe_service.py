@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 RESEND_CONTACTS_URL: Final[str] = "https://api.resend.com/audiences/{audience_id}/contacts"
 RESEND_EMAIL_URL: Final[str] = "https://api.resend.com/emails"
-DEFAULT_FROM: Final[str] = "DevBrief News <noreply@rmsys.com.br>"
+DEFAULT_FROM: Final[str] = "DevBrief News <noreply@madrtech.com.br>"
 EMAIL_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 REQUEST_TIMEOUT: Final[float] = 20.0
 

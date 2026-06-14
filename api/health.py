@@ -18,6 +18,6 @@ class handler(BaseHTTPRequestHandler):
             {
                 "ok": True,
                 "service": "devbrief-news-bot",
-                "jobs": ["daily", "sync", "news"],
+                "jobs": ["daily", "breaking", "sync", "news", "subscribe"],
             },
         )

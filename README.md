@@ -97,12 +97,12 @@ https://api.telegram.org/bot<SEU_TOKEN>/getUpdates
 
 ```env
 RESEND_API_KEY=re_sua_chave
-EMAIL_FROM=Daily News Bot <onboarding@resend.dev>
-EMAIL_TO=seu-email@gmail.com
+EMAIL_FROM=DevBrief News <noreply@seudominio.com>
+DATABASE_URL=postgresql://...
 ```
 
-4. Para produção, verifique seu domínio no Resend e use um remetente do seu domínio (ex.: `news@seudominio.com`)
-5. Múltiplos destinatários: `EMAIL_TO=email1@x.com,email2@x.com`
+4. Para produção, verifique seu domínio no Resend e use um remetente do seu domínio
+5. Os briefings diários e alertas urgentes são enviados **automaticamente para todos os assinantes** cadastrados no formulário do site (tabela `subscribers` no PostgreSQL)
 
 O template HTML está em `templates/email_template.html` e é compatível com:
 - Gmail (Android, iOS, Web)
@@ -181,7 +181,8 @@ No painel **Settings → Environment Variables**, configure:
 | `UPSTASH_REDIS_REST_URL` | Recomendado |
 | `UPSTASH_REDIS_REST_TOKEN` | Recomendado |
 | `RESEND_API_KEY` | Opcional |
-| `EMAIL_FROM` / `EMAIL_TO` | Opcional |
+| `EMAIL_FROM` | Opcional (remetente Resend) |
+| `DATABASE_URL` | Sim (notícias + assinantes) |
 
 ### 4. Testar após deploy
 

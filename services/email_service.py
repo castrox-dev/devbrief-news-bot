@@ -18,6 +18,7 @@ RESEND_API_URL: Final[str] = "https://api.resend.com/emails"
 DEFAULT_MAX_RETRIES: Final[int] = 3
 DEFAULT_RETRY_DELAY_SECONDS: Final[float] = 3.0
 REQUEST_TIMEOUT_SECONDS: Final[float] = 30.0
+BROADCAST_DELAY_SECONDS: Final[float] = 0.2
 
 
 class EmailServiceError(Exception):
@@ -31,7 +32,7 @@ class EmailService:
         self,
         api_key: str,
         from_address: str,
-        to_addresses: list[str],
+        to_addresses: list[str] | None = None,
         logo_url: str = "",
         max_retries: int = DEFAULT_MAX_RETRIES,
         retry_delay_seconds: float = DEFAULT_RETRY_DELAY_SECONDS,
@@ -42,7 +43,7 @@ class EmailService:
         Args:
             api_key: Chave de API do Resend (re_...).
             from_address: Remetente (ex.: DevBrief News <news@seudominio.com>).
-            to_addresses: Lista de destinatários.
+            to_addresses: Lista opcional de destinatários padrão.
             logo_url: URL pública da logo (fallback se CID indisponível).
             max_retries: Número máximo de tentativas.
             retry_delay_seconds: Intervalo base entre tentativas.
@@ -51,12 +52,10 @@ class EmailService:
             raise ValueError("RESEND_API_KEY não configurada.")
         if not from_address:
             raise ValueError("EMAIL_FROM não configurado.")
-        if not to_addresses:
-            raise ValueError("EMAIL_TO não configurado.")
 
         self._api_key = api_key
         self._from_address = from_address
-        self._to_addresses = to_addresses
+        self._to_addresses = [item.strip() for item in (to_addresses or []) if item.strip()]
         self._logo_url = logo_url
         self._max_retries = max_retries
         self._retry_delay_seconds = retry_delay_seconds
@@ -66,6 +65,7 @@ class EmailService:
         summary: str,
         reference_date: datetime | None = None,
         subject_prefix: str = "📰 DevBrief News",
+        to_addresses: list[str] | None = None,
     ) -> None:
         """
         Envia o resumo de notícias como e-mail HTML.
@@ -74,10 +74,15 @@ class EmailService:
             summary: Texto do resumo gerado pela IA.
             reference_date: Data exibida no template.
             subject_prefix: Prefixo do assunto do e-mail.
+            to_addresses: Destinatários (usa padrão do construtor se omitido).
 
         Raises:
             EmailServiceError: Se o envio falhar após todas as tentativas.
         """
+        recipients = [item.strip() for item in (to_addresses or self._to_addresses) if item.strip()]
+        if not recipients:
+            raise ValueError("Nenhum destinatário informado.")
+
         reference_date = reference_date or datetime.now()
         has_logo = get_logo_bytes() is not None
         html_content = render_email_html(
@@ -89,7 +94,72 @@ class EmailService:
         date_str = reference_date.strftime("%d/%m/%Y")
         subject = f"{subject_prefix} — Briefing de {date_str}"
 
-        self._send_email(subject=subject, html_content=html_content, attach_logo=has_logo)
+        self._send_email(
+            subject=subject,
+            html_content=html_content,
+            attach_logo=has_logo,
+            to_addresses=recipients,
+        )
+
+    def broadcast_news_summary(
+        self,
+        recipients: list[str],
+        summary: str,
+        reference_date: datetime | None = None,
+        subject_prefix: str = "📰 DevBrief News",
+    ) -> dict[str, int]:
+        """
+        Envia o briefing individualmente para cada assinante.
+
+        Returns:
+            Contadores de envios com sucesso e falhas.
+        """
+        unique_recipients = []
+        seen: set[str] = set()
+        for raw in recipients:
+            email = raw.strip().lower()
+            if email and email not in seen:
+                seen.add(email)
+                unique_recipients.append(email)
+
+        if not unique_recipients:
+            raise ValueError("Nenhum assinante para envio.")
+
+        reference_date = reference_date or datetime.now()
+        has_logo = get_logo_bytes() is not None
+        html_content = render_email_html(
+            summary,
+            reference_date,
+            logo_url=self._logo_url,
+            use_inline_logo=has_logo,
+        )
+        date_str = reference_date.strftime("%d/%m/%Y")
+        subject = f"{subject_prefix} — Briefing de {date_str}"
+
+        sent = 0
+        failed = 0
+        for index, email in enumerate(unique_recipients, start=1):
+            try:
+                self._send_email(
+                    subject=subject,
+                    html_content=html_content,
+                    attach_logo=has_logo,
+                    to_addresses=[email],
+                )
+                sent += 1
+            except EmailServiceError as exc:
+                failed += 1
+                logger.warning("Falha ao enviar para %s: %s", email, exc)
+
+            if index < len(unique_recipients):
+                time.sleep(BROADCAST_DELAY_SECONDS)
+
+        if sent == 0:
+            raise EmailServiceError(
+                f"Nenhum e-mail enviado ({failed} falha(s) em {len(unique_recipients)} assinante(s))."
+            )
+
+        return {"sent": sent, "failed": failed, "total": len(unique_recipients)}
 
     @staticmethod
     def _build_logo_attachment() -> dict[str, Any] | None:
@@ -104,7 +174,13 @@ class EmailService:
             "content_id": LOGO_CID,
         }
 
-    def _send_email(self, subject: str, html_content: str, attach_logo: bool = True) -> None:
+    def _send_email(
+        self,
+        subject: str,
+        html_content: str,
+        attach_logo: bool = True,
+        to_addresses: list[str] | None = None,
+    ) -> None:
         """
         Envia o e-mail via API Resend com retry.
 
@@ -112,15 +188,20 @@ class EmailService:
             subject: Assunto do e-mail.
             html_content: Corpo HTML.
             attach_logo: Se True, anexa logo como imagem inline (CID).
+            to_addresses: Destinatários desta mensagem.
 
         Raises:
             EmailServiceError: Se todas as tentativas falharem.
         """
+        recipients = [item.strip() for item in (to_addresses or self._to_addresses) if item.strip()]
+        if not recipients:
+            raise ValueError("Nenhum destinatário informado.")
+
         last_error: Exception | None = None
 
         payload: dict[str, Any] = {
             "from": self._from_address,
-            "to": self._to_addresses,
+            "to": recipients,
             "subject": subject,
             "html": html_content,
         }
@@ -135,7 +216,7 @@ class EmailService:
             try:
                 logger.info(
                     "Enviando e-mail via Resend para %s (tentativa %d/%d)",
-                    ", ".join(self._to_addresses),
+                    ", ".join(recipients),
                     attempt,
                     self._max_retries,
                 )

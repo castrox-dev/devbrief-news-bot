@@ -42,16 +42,52 @@ def get_prompt_path(filename: str = "news_prompt.txt") -> Path:
     return base / filename
 
 
-def _parse_email_recipients(raw: str) -> list[str]:
-    return [address.strip() for address in raw.split(",") if address.strip()]
+def _load_subscriber_emails() -> list[str]:
+    try:
+        from services.news_store import list_subscriber_emails
+
+        emails = list_subscriber_emails()
+        logger.info("%d assinante(s) carregado(s) do banco.", len(emails))
+        return emails
+    except Exception as exc:
+        logger.warning("Falha ao listar assinantes: %s", exc)
+        return []
 
 
 def _is_email_enabled(config: dict[str, str]) -> bool:
-    return bool(
-        config.get("resend_api_key")
-        and config.get("email_from")
-        and config.get("email_to")
+    return bool(config.get("resend_api_key") and config.get("email_from"))
+
+
+def _send_briefing_email(
+    config: dict[str, str],
+    summary: str,
+    *,
+    subject_prefix: str,
+    reference_date: datetime | None = None,
+) -> dict[str, int]:
+    recipients = _load_subscriber_emails()
+    if not recipients:
+        logger.info("Nenhum assinante cadastrado — pulando envio de e-mail.")
+        return {"sent": 0, "failed": 0, "total": 0}
+
+    email_service = EmailService(
+        api_key=config["resend_api_key"],
+        from_address=config["email_from"],
+        logo_url=config.get("email_logo_url", ""),
     )
+    stats = email_service.broadcast_news_summary(
+        recipients,
+        summary,
+        reference_date=reference_date or datetime.now(),
+        subject_prefix=subject_prefix,
+    )
+    logger.info(
+        "E-mails enviados: %d sucesso, %d falha(s), %d assinante(s).",
+        stats["sent"],
+        stats["failed"],
+        stats["total"],
+    )
+    return stats
 
 
 def _build_openai_service(config: dict[str, str]) -> OpenAIService:
@@ -120,17 +156,14 @@ def run_daily_news_job(config: dict[str, str]) -> dict[str, object]:
             title="📰 DevBrief News — Resumo das Principais Notícias (Últimas 24h)",
         )
 
-        email_sent = False
+        email_stats = {"sent": 0, "failed": 0, "total": 0}
         if _is_email_enabled(config):
-            email_service = EmailService(
-                api_key=config["resend_api_key"],
-                from_address=config["email_from"],
-                to_addresses=_parse_email_recipients(config["email_to"]),
-                logo_url=config.get("email_logo_url", ""),
+            email_stats = _send_briefing_email(
+                config,
+                summary,
+                subject_prefix="📰 DevBrief News",
+                reference_date=datetime.now(),
             )
-            email_service.send_news_summary(summary, reference_date=datetime.now())
-            email_sent = True
-            logger.info("E-mail enviado com sucesso.")
         else:
             logger.info("E-mail não configurado — pulando envio.")
 
@@ -140,7 +173,10 @@ def run_daily_news_job(config: dict[str, str]) -> dict[str, object]:
             "ok": True,
             "job": "daily",
             "articles": len(articles),
-            "email_sent": email_sent,
+            "email_sent": email_stats["sent"] > 0,
+            "emails_sent": email_stats["sent"],
+            "emails_failed": email_stats["failed"],
+            "subscribers": email_stats["total"],
             "elapsed_seconds": round(elapsed, 2),
         }
 
@@ -256,17 +292,13 @@ def run_breaking_news_job(config: dict[str, str]) -> dict[str, object]:
             title="🚨 DevBrief News — Alerta Urgente",
         )
 
+        email_stats = {"sent": 0, "failed": 0, "total": 0}
         if _is_email_enabled(config):
-            email_service = EmailService(
-                api_key=config["resend_api_key"],
-                from_address=config["email_from"],
-                to_addresses=_parse_email_recipients(config["email_to"]),
-                logo_url=config.get("email_logo_url", ""),
-            )
-            email_service.send_news_summary(
+            email_stats = _send_briefing_email(
+                config,
                 alert_text,
-                reference_date=datetime.now(),
                 subject_prefix="🚨 Alerta Urgente",
+                reference_date=datetime.now(),
             )
 
         for item in candidates:
@@ -279,6 +311,9 @@ def run_breaking_news_job(config: dict[str, str]) -> dict[str, object]:
             "job": "breaking",
             "alerts_sent": 1,
             "candidates": len(candidates),
+            "emails_sent": email_stats["sent"],
+            "emails_failed": email_stats["failed"],
+            "subscribers": email_stats["total"],
             "elapsed_seconds": round(elapsed, 2),
         }
 
@@ -341,7 +376,6 @@ def load_config_from_env() -> dict[str, str]:
         "telegram_chat_id": os.getenv("TELEGRAM_CHAT_ID", "").strip(),
         "resend_api_key": os.getenv("RESEND_API_KEY", "").strip(),
         "email_from": os.getenv("EMAIL_FROM", "").strip(),
-        "email_to": os.getenv("EMAIL_TO", "").strip(),
         "email_logo_url": os.getenv("EMAIL_LOGO_URL", "").strip(),
         "timezone": os.getenv("TIMEZONE", "America/Sao_Paulo").strip(),
         "schedule_time": os.getenv("SCHEDULE_TIME", "07:00").strip(),

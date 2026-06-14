@@ -29,11 +29,9 @@ class handler(BaseHTTPRequestHandler):
             api_key = os.getenv("RESEND_API_KEY", "").strip()
             from_address = os.getenv("EMAIL_FROM", "").strip()
             audience_id = os.getenv("RESEND_AUDIENCE_ID", "").strip()
-            notify_raw = os.getenv("EMAIL_TO", "").strip()
-            notify_addresses = [item.strip() for item in notify_raw.split(",") if item.strip()]
 
             if not from_address:
-                from_address = "DevBrief News <noreply@rmsys.com.br>"
+                from_address = "DevBrief News <noreply@madrtech.com.br>"
 
             if not email:
                 send_json(self, 400, {"ok": False, "error": "Informe um e-mail válido."})
@@ -58,7 +56,6 @@ class handler(BaseHTTPRequestHandler):
                     api_key=api_key,
                     from_address=from_address,
                     audience_id=audience_id,
-                    notify_addresses=notify_addresses,
                 )
             except SubscribeError as exc:
                 send_json(self, 400, {"ok": False, "error": str(exc)})
