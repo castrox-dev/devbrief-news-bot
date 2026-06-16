@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 
 from scheduler.scheduler import create_scheduler, start_scheduler
 from services.email_renderer import render_email_html
-from services.jobs import get_base_dir, run_daily_news_job, run_sync_news_job
+from services.jobs import DEFAULT_EMAIL_FROM, get_base_dir, run_daily_news_job, run_sync_news_job
 from services.summary_formatter import normalize_summary
 
 LOG_DIR = get_base_dir() / "logs"
@@ -75,7 +75,7 @@ def load_config() -> dict[str, str]:
         "telegram_bot_token": os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
         "telegram_chat_id": os.getenv("TELEGRAM_CHAT_ID", "").strip(),
         "resend_api_key": os.getenv("RESEND_API_KEY", "").strip(),
-        "email_from": os.getenv("EMAIL_FROM", "").strip(),
+        "email_from": os.getenv("EMAIL_FROM", "").strip() or DEFAULT_EMAIL_FROM,
         "email_logo_url": os.getenv("EMAIL_LOGO_URL", "").strip(),
         "timezone": os.getenv("TIMEZONE", "America/Sao_Paulo").strip(),
         "schedule_time": os.getenv("SCHEDULE_TIME", "07:00").strip(),
