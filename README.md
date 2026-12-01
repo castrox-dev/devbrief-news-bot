@@ -1,8 +1,33 @@
-# DevBrief News
+<h1 align="center">DevBrief News</h1>
 
-Bot em Python que gera automaticamente um resumo das principais notícias das últimas 24 horas utilizando a **API NVIDIA NIM** (modelo DeepSeek) e envia o resultado para **Telegram** e **e-mail** todos os dias às **07:00** (fuso `America/Sao_Paulo`).
+<p align="center">
+  Bot que busca notícias em feeds RSS, resume com IA e entrega um briefing diário e alertas urgentes por Telegram, e-mail e site.
+</p>
 
-A identidade visual usa a logo em `assets/logo.png` no template de e-mail.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python%203.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Upstash%20Redis-DC382D?style=flat-square&logo=redis&logoColor=white" alt="Redis">
+  <img src="https://img.shields.io/badge/Telegram%20Bot-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram">
+  <img src="https://img.shields.io/badge/Vercel%20Cron-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel">
+  <img src="https://img.shields.io/badge/NVIDIA%20NIM-76B900?style=flat-square&logo=nvidia&logoColor=white" alt="NVIDIA NIM">
+</p>
+
+---
+
+## Como funciona
+
+```
+Feeds RSS ──► coleta e pontuação por impacto ──► resumo com IA (NVIDIA NIM / DeepSeek)
+                                                      │
+                       ┌──────────────────────────────┼──────────────────────────┐
+                       ▼                              ▼                          ▼
+                   Telegram                 E-mail HTML (Resend)       Site + API (Vercel)
+```
+
+- **Briefing diário às 07:00** (`America/Sao_Paulo`) com as notícias das últimas 24 horas, mercado financeiro e cotações (dólar, euro, bitcoin).
+- **Alertas urgentes a cada 30 minutos**: as notícias recentes recebem uma pontuação de impacto (Selic, dólar, crash, guerra…) e a IA confirma se vale um alerta. O Redis evita alertas repetidos.
+- **Assinantes**: o site tem um formulário de inscrição e os e-mails vão para todos os inscritos no PostgreSQL.
 
 ## Funcionalidades
 
@@ -25,7 +50,7 @@ A identidade visual usa a logo em `assets/logo.png` no template de e-mail.
 ## Instalação
 
 ```powershell
-cd daily-news-bot
+cd devbrief-news-bot
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -57,8 +82,6 @@ TELEGRAM_CHAT_ID=id_do_chat_ou_grupo
 4. Cole em `AI_API_KEY` no arquivo `.env`
 
 > **Importante:** nunca compartilhe ou versione sua chave de API.
-
-> **Limitação:** o modelo gera o resumo com base no conhecimento do LLM, não navega na web em tempo real. Para notícias 100% atualizadas de fontes reais, seria necessário integrar uma API de notícias (ex.: NewsAPI, RSS feeds) e enviar os artigos ao modelo para resumir.
 
 ### Como criar o Bot no Telegram
 
@@ -388,3 +411,7 @@ pause
 ## Licença
 
 Uso livre para fins pessoais e comerciais.
+
+## Autor
+
+Feito por **Marcelo Castro** · [LinkedIn](https://www.linkedin.com/in/castrox1) · [GitHub](https://github.com/castrox-dev)
