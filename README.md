@@ -203,8 +203,8 @@ No painel **Settings → Environment Variables**, configure:
 | `CRON_SECRET` | Sim (gere com `openssl rand -hex 32`) |
 | `UPSTASH_REDIS_REST_URL` | Recomendado |
 | `UPSTASH_REDIS_REST_TOKEN` | Recomendado |
-| `RESEND_API_KEY` | Opcional |
-| `EMAIL_FROM` | Opcional (remetente Resend) |
+| `RESEND_API_KEY` | Sim para envio por e-mail |
+| `EMAIL_FROM` | Opcional (usa `DevBrief News <noreply@madrtech.com.br>` se vazio) |
 | `DATABASE_URL` | Sim (notícias + assinantes) |
 
 ### 4. Testar após deploy
@@ -214,6 +214,12 @@ GET https://seu-projeto.vercel.app/api/health
 GET https://seu-projeto.vercel.app/api/daily
   Header: Authorization: Bearer SEU_CRON_SECRET
 ```
+
+Na resposta de `/api/daily`, confira:
+
+- `subscribers`: quantidade de e-mails lidos da tabela `subscribers`
+- `email_status`: `sent`, `partial_failed`, `disabled` ou `no_subscribers`
+- `email_reason`: quando `email_status=disabled`, indica a variável ausente
 
 ### 5. Como funciona o monitoramento contínuo
 
@@ -407,6 +413,7 @@ pause
 | Timeout na NVIDIA | Reduza `AI_MAX_TOKENS` ou aumente a conexão |
 | Mensagem cortada | O bot divide automaticamente; verifique os logs |
 | Horário errado | Confirme `TIMEZONE=America/Sao_Paulo` e `tzdata` instalado |
+| Assinantes no banco, mas e-mail não chega | Chame `/api/daily` manualmente com o `CRON_SECRET` e confira `email_status`, `email_reason`, `subscribers`, `emails_sent` e erros do Resend nos logs. Verifique também se `RESEND_API_KEY` está configurada e se o domínio de `EMAIL_FROM` está validado no Resend |
 
 ## Licença
 
